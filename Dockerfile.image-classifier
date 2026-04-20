@@ -1,0 +1,23 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV MODEL_BASE_PATH=/models
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY scripts/requirements-image-classifier-docker.txt /tmp/requirements.txt
+
+RUN python -m pip install --upgrade pip \
+    && python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 torchvision==0.20.1 \
+    && python -m pip install --no-cache-dir -r /tmp/requirements.txt
+
+COPY scripts/local_image_classifier_api.py /app/scripts/local_image_classifier_api.py
+
+EXPOSE 8000
+
+CMD ["uvicorn", "scripts.local_image_classifier_api:app", "--host", "0.0.0.0", "--port", "8000"]
